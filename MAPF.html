@@ -1,0 +1,63 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAPF · Методы оптимизации</title><style>
+*{box-sizing:border-box}body{background:#edf1f6;color:#162338;font:17px/1.45 system-ui;margin:auto;max-width:1020px;padding:3vw}h1{font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.04em;margin:14px 0}
+small,b{font-weight:700;color:#155b64}small{letter-spacing:.1em}section{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0}article{background:white;border-radius:20px;padding:22px;min-width:0}button,select{background:#e8eef5;color:#142f48;border:none;border-radius:9px;font:inherit;padding:9px;margin:3px;cursor:pointer;max-width:100%}button.active{background:#145961;color:#fff}#board{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:16px 0}.cell{aspect-ratio:1;background:#eef2f6;border-radius:9px;position:relative;display:grid;place-items:center;font-size:13px;color:#62738b}.wall{background:#26374c}.cell span{position:absolute;top:3%;left:7%}.cell strong{color:white;border-radius:50%;width:48%;aspect-ratio:1;display:grid;place-items:center;font-size:18px}.cell em{position:absolute;right:4%;bottom:0;font-weight:bold;font-style:normal}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;border-bottom:1px solid #dfe4eb;padding:7px 2px}td:first-child,th:first-child{text-align:left}p{margin:12px 0}h2{font-size:22px;margin:4px 0}input{width:100%;accent-color:#145961}@media(max-width:740px){section{grid-template-columns:1fr}article{padding:15px}body{font-size:15px}}
+</style>
+<small>МЕТОДЫ ОПТИМИЗАЦИИ　/　ЛР 5–6</small>
+<h1>Как провести трёх агентов без столкновений?</h1>
+<p>За такт можно подождать или перейти в соседнюю клетку по горизонтали или вертикали. Занять одну клетку вдвоём или обменяться местами за такт нельзя. На цели агент остаётся.</p>
+<section><article>
+<select id="choose"><option value="150">№ 150 · Кто уступит дорогу?</option><option value="39">№ 39 · Узкий проход</option><option value="159">№ 159 · Три компромисса</option><option value="27">№ 27 · Одинаковый срок</option></select>
+<div id="board"></div>
+<div style="display:flex;align-items:center;gap:10px"><button id="prev">←</button><input id="tick" type="range" min="0" value="0" aria-label="Такт"><button id="next">→</button><b id="counter" style="white-space:nowrap"></b></div>
+<p>Круг — агент. Буква в углу — его цель. Тёмная клетка — стена.</p>
+</article><article>
+<small>ВЫБЕРИТЕ ПЛАН</small><div id="options"></div>
+<p id="note"></p>
+<table><thead><tr><th>Агент</th><th>Прибытие</th><th>План изменён</th></tr></thead><tbody id="agents"></tbody></table>
+<p id="details"></p>
+<b>Как читать тройку (M, S, R)</b><p>M — время прихода последнего. S — сумма времён прихода. R — число агентов, которым один раз заменили исходный кратчайший маршрут.</p>
+</article></section>
+<section><article><small>ЛР 5　/　МИНИМУМ M</small>
+<h2>Сколько задач решено за 7 тактов?</h2>
+<table><tr><th>Метод</th><th>Решено</th><th>Оптимум</th><th>мс</th></tr>
+<tr><td>PP</td><td>125</td><td>110</td><td>0,10</td></tr><tr><td>Beam 1</td><td>101</td><td>99</td><td>0,11</td></tr><tr><td>Beam 8</td><td>144</td><td>143</td><td>0,64</td></tr><tr><td>DP</td><td>149</td><td>149</td><td>4,74</td></tr></table>
+<p>PP закрепляет пути по очереди. DP рассматривает совместные ходы. Beam оставляет 1 или 8 перспективных состояний на такт.</p>
+</article><article><small>ЛР 6　/　МИНИМУМ (M, S, R)</small><h2>Как часто найден весь фронт?</h2>
+<table><tr><th>Метод</th><th>Весь фронт</th><th>HV / HV*</th><th>мс</th></tr>
+<tr><td>PP × 6</td><td>141</td><td>98,2%</td><td>0,55</td></tr><tr><td>Beam 1</td><td>89</td><td>66,5%</td><td>0,15</td></tr><tr><td>Beam 8</td><td>137</td><td>93,9%</td><td>0,89</td></tr><tr><td>DP</td><td>149</td><td>100%</td><td>9,17</td></tr></table>
+<p>На фронте нельзя улучшить один критерий без ухудшения другого. PP проверяет все 6 порядков. HV / HV* показывает долю объёма относительно точного фронта.</p></article></section>
+<footer>160 карт 3 × 4, seed 44. Сравнение на 149 решаемых. Время — медиана по картам после трёх запусков на каждой. Подробности и псевдокод в README.md.</footer>
+<script>
+const data=[{"case": 27, "lab": 5, "method": "PP", "rows": ["....", "..#.", "#..."], "T": 7, "starts": [2, 10, 3], "goals": [5, 0, 11], "base": [[2, 1, 5], [10, 9, 5, 1, 0], [3, 7, 11]], "solutions": []}, {"case": 27, "lab": 6, "method": "DP", "rows": ["....", "..#.", "#..."], "T": 7, "starts": [2, 10, 3], "goals": [5, 0, 11], "base": [[2, 1, 5], [10, 9, 5, 1, 0], [3, 7, 11]], "solutions": [{"score": [4, 9, 2], "paths": [[2, 1, 1, 5, 5], [10, 9, 5, 4, 0], [3, 7, 11, 11, 11]]}, {"score": [4, 10, 1], "paths": [[2, 1, 0, 4, 5], [10, 9, 5, 1, 0], [3, 7, 11, 11, 11]]}]}, {"case": 39, "lab": 5, "method": "PP", "rows": ["....", "..#.", "...#"], "T": 7, "starts": [0, 9, 1], "goals": [3, 7, 2], "base": [[0, 1, 2, 3], [9, 5, 1, 2, 3, 7], [1, 2]], "solutions": []}, {"case": 39, "lab": 6, "method": "DP", "rows": ["....", "..#.", "...#"], "T": 7, "starts": [0, 9, 1], "goals": [3, 7, 2], "base": [[0, 1, 2, 3], [9, 5, 1, 2, 3, 7], [1, 2]], "solutions": [{"score": [5, 15, 2], "paths": [[0, 4, 5, 1, 2, 3], [9, 5, 1, 2, 3, 7], [1, 0, 4, 0, 1, 2]]}]}, {"case": 150, "lab": 5, "method": "PP", "rows": ["...#", "...#", "...."], "T": 7, "starts": [10, 9, 5], "goals": [2, 6, 11], "base": [[10, 6, 2], [9, 5, 6], [5, 6, 10, 11]], "solutions": [{"score": [5], "paths": [[10, 6, 2], [9, 5, 6], [5, 1, 5, 9, 10, 11]]}]}, {"case": 150, "lab": 6, "method": "DP", "rows": ["...#", "...#", "...."], "T": 7, "starts": [10, 9, 5], "goals": [2, 6, 11], "base": [[10, 6, 2], [9, 5, 6], [5, 6, 10, 11]], "solutions": [{"score": [3, 7, 2], "paths": [[10, 6, 2, 2], [9, 10, 6, 6], [5, 9, 10, 11]]}, {"score": [4, 9, 1], "paths": [[10, 9, 5, 1, 2], [9, 5, 6, 6, 6], [5, 6, 10, 11, 11]]}]}, {"case": 159, "lab": 5, "method": "PP", "rows": ["...#", "#...", "...."], "T": 7, "starts": [9, 0, 2], "goals": [7, 10, 5], "base": [[9, 5, 6, 7], [0, 1, 2, 6, 10], [2, 1, 5]], "solutions": [{"score": [4], "paths": [[9, 5, 6, 7], [0, 1, 2, 6, 10], [2, 6, 10, 9, 5]]}]}, {"case": 159, "lab": 6, "method": "DP", "rows": ["...#", "#...", "...."], "T": 7, "starts": [9, 0, 2], "goals": [7, 10, 5], "base": [[9, 5, 6, 7], [0, 1, 2, 6, 10], [2, 1, 5]], "solutions": [{"score": [4, 9, 2], "paths": [[9, 10, 6, 7, 7], [0, 1, 2, 6, 10], [2, 6, 5, 5, 5]]}, {"score": [4, 11, 1], "paths": [[9, 5, 6, 7, 7], [0, 1, 2, 6, 10], [2, 6, 10, 9, 5]]}, {"score": [5, 10, 1], "paths": [[9, 5, 6, 7, 7, 7], [0, 0, 1, 2, 6, 10], [2, 1, 5, 5, 5, 5]]}]}];
+const el=id=>document.getElementById(id), slider=el('tick'), letters='ABC', colors=['#1258aa','#b43c15','#007655'];
+let game,plan;
+const notes={150:'У A и C первый шаг ведёт в клетку 6. При фиксированном порядке C приходится идти в обход. Совместный план сокращает срок с 5 до 3 тактов. Если можно менять только один маршрут, потребуется 4 такта.',39:'Клетка 2 — цель C и проход для A и B. Агент C должен отложить прибытие. Все шесть порядков PP здесь дают отказ.',159:'У двух планов с одной заменой разные преимущества. При M = 4 сумма равна 11, при M = 5 она снижается до 10. Две замены позволяют получить (4, 9, 2).',27:'Оба плана завершаются за 4 такта. Вторая замена экономит один такт суммарного ожидания и движения.'};
+function selectCase(){
+ const id=+el('choose').value;
+ game=data.find(x=>x.case===id&&x.lab===6);
+ const pp=data.find(x=>x.case===id&&x.lab===5);
+ el('options').replaceChildren();
+ const plans=game.solutions.concat(pp.solutions);
+ plans.forEach((p,i)=>{
+ let b=document.createElement('button');
+ b.textContent=i<game.solutions.length?'DP ('+p.score.join(', ')+')':'PP · M = '+p.score[0];
+ b.onclick=()=>{plan=p;slider.value=0;slider.max=p.score[0];for(let q of el('options').children)q.classList.toggle('active',q===b);draw()};
+ el('options').append(b);
+ });
+ el('note').textContent=notes[id];el('options').firstChild.click();
+}
+function draw(){
+ const t=+slider.value, pos=plan.paths.map(p=>p[Math.min(t,p.length-1)]);
+ el('counter').textContent=t+' / '+slider.max;
+ el('board').innerHTML=game.rows.join('').split('').map((c,j)=>{
+ let a=pos.indexOf(j),g=game.goals.indexOf(j);
+ return c==='#'?'<div class="cell wall"></div>':'<div class="cell"><span>'+j+'</span>'+(a<0?'':'<strong style="background:'+colors[a]+'">'+letters[a]+'</strong>')+(g<0?'':'<em style="color:'+colors[g]+'">'+letters[g]+'</em>')+'</div>'
+ }).join('');
+ const arr=plan.paths.map((p,i)=>p.indexOf(game.goals[i]));
+ const changes=plan.paths.map((p,i)=>p.slice(0,arr[i]+1).join()!==game.base[i].join());
+ el('agents').innerHTML=arr.map((v,i)=>'<tr><td>'+letters[i]+'</td><td>'+v+'</td><td>'+(changes[i]?'да':'нет')+'</td></tr>').join('');
+ el('details').textContent='M = '+Math.max(...arr)+' · S = '+arr.join(' + ')+' = '+arr.reduce((a,b)=>a+b)+' · R = '+changes.filter(Boolean).length;
+}
+el('choose').onchange=selectCase;slider.oninput=draw;el('prev').onclick=()=>{slider.stepDown();draw()};el('next').onclick=()=>{slider.stepUp();draw()};selectCase()
+</script></html>
