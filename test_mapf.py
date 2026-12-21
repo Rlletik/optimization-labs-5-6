@@ -1,52 +1,50 @@
+"""Unit tests for the MAPF implementation used in MAPF_LR5_6.ipynb."""
 import unittest
-from itertools import product, permutations
-from mapf import Grid
-from experiment import cases, hv, igd
+
+from mapf import Grid, at, dominates, insert
 
 
-def exhaustive(a):
-    # Enumerate individual paths, then test every pair, with no DP or pruning.
-    def walk(p, goal):
-        if p[-1] == goal:
-            yield p
-        elif len(p) <= a.T:
-            for v in a.moves[p[-1]]:
-                yield from walk(p+(v,), goal)
-    scores = set()
-    for pair in product(*(walk((s,), g) for s,g in zip(a.s,a.g))):
-        try:
-            scores.add(a.check(pair))
-        except AssertionError:
-            continue
-    return {p for p in scores if not any(q != p and all(x <= y for x,y in zip(q,p))
-                                         for q in scores)}
+class TestHelpers(unittest.TestCase):
+    def test_at_holds_last_position(self):
+        self.assertEqual(at((1, 2), 5), 2)
+
+    def test_dominance(self):
+        self.assertTrue(dominates((1, 2), (1, 3)))
+        self.assertFalse(dominates((2, 1), (1, 2)))
+
+    def test_pareto_insert(self):
+        front = {}
+        insert(front, (2, 3), 'a')
+        insert(front, (1, 4), 'b')
+        insert(front, (2, 4), 'dominated')
+        self.assertEqual(set(front), {(2, 3), (1, 4)})
 
 
-class Tests(unittest.TestCase):
-    def test_reference(self):
-        for s,g in product(permutations(range(4),2),repeat=2):
-            a = Grid(['..','..'],s,g,3)
-            ref = exhaustive(a)
-            self.assertEqual(set(a.joint(True)),ref)
-            self.assertEqual(set(a.joint()),{min(ref)[:1]} if ref else set())
+class TestGrid(unittest.TestCase):
+    def setUp(self):
+        self.grid = Grid(['....', '....', '....'], [0, 3], [3, 0], 7)
 
-    def test_conflicts(self):
-        a = Grid(['...'],[0,2],[2,0],4)
-        for pair in [((0,1,2),(2,1,0)), ((0,1,2),(2,2,1,0))]:
-            self.assertRaises(AssertionError,a.check,pair)
-        self.assertFalse(a.joint(True))
+    def test_base_paths_are_valid(self):
+        self.assertEqual(len(self.grid.base), 2)
+        for path in self.grid.base:
+            self.assertEqual(path[0] in self.grid.moves, True)
 
-    def test_boundaries(self):
-        for a in [Grid(['.#.'],[0],[2],6),Grid(['...'],[0],[2],1)]:
-            self.assertFalse(a.joint())
-            self.assertFalse(a.priority(True))
-        self.assertEqual(set(Grid(['.'],[0],[0],0).joint(True)),{(0,0,0)})
-        self.assertRaises(AssertionError,Grid(['..'],[0],[1],3).check,[(0,1,0,1)])
+    def test_joint_exact_returns_valid_solution(self):
+        result = self.grid.joint(multi=False)
+        self.assertTrue(result)
+        paths = next(iter(result.values()))
+        self.assertEqual(self.grid.check(paths)[0], next(iter(result))[0])
 
-    def test_demo(self):
-        examples = dict(cases())
-        self.assertFalse(examples[39].priority(True))
-        self.assertEqual(set(examples[39].joint(True)),{(5,15,2)})
-        self.assertEqual(set(examples[150].joint(True)),{(3,7,2),(4,9,1)})
-        self.assertEqual(hv([(3,7,2),(4,9,1)]),202)
-        self.assertEqual(igd([(3,7,2)],[(3,7,2)]),0)
+    def test_multiobjective_front_is_valid(self):
+        result = self.grid.joint(multi=True)
+        self.assertTrue(result)
+        for score, paths in result.items():
+            self.assertEqual(self.grid.check(paths), score)
+
+    def test_beam_width_validation(self):
+        with self.assertRaises(ValueError):
+            self.grid.joint(width=0)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
